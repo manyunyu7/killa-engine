@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { buildPrompt, canonicalizeKeys, chatKey, deliver, dispatch, elevatedEnvFor, NO_REMINDERS } from '../src/core/dispatch.ts'
+import { buildPrompt, canonicalizeKeys, chatKey, deliver, dispatch, elevatedEnvFor, NO_REMINDERS, senderOf } from '../src/core/dispatch.ts'
 import { fakeChat, flush, makeDeps, testConfig } from './helpers.ts'
 import type { Deps } from '../src/core/ports.ts'
 
@@ -376,6 +376,30 @@ describe('elevated credential', () => {
 
     it('does not leak into a chat that is not the routed group', () => {
         expect(elevatedEnvFor(config, { jid: '628111@s.whatsapp.net', number: '6282113530950' })).toEqual({})
+    })
+})
+
+describe('sender line', () => {
+    const route = {
+        name: 'railway', jid: '12345@g.us', workspaceDir: '/rw',
+        trigger: 'meii', runAs: 'killa-rw',
+        elevated: ['6282113530950'],
+        elevatedEnv: { KILLA_DB_USER: 'killa_owner', KILLA_DB_PASS: 'rahasia' },
+    }
+    const config = testConfig({ groups: [route] })
+
+    it('names the caller in a group, marking the elevated list', () => {
+        expect(senderOf(config, { jid: '12345@g.us', number: '6282113530950' })).toBe('6282113530950 (nomor ber-akses penuh)')
+        expect(senderOf(config, { jid: '12345@g.us', number: '628999' })).toBe('628999 (anggota grup)')
+    })
+
+    it('says nothing in a DM', () => {
+        expect(senderOf(config, { jid: '628111@s.whatsapp.net', number: '628111' })).toBeUndefined()
+    })
+
+    it('puts the sender before the message', () => {
+        const p = buildPrompt({ text: 'meii cek KA 7' } as any, { now: 0, briefing: [], sender: '628999 (anggota grup)' })
+        expect(p).toContain('[Pengirim: 628999 (anggota grup)] meii cek KA 7')
     })
 })
 

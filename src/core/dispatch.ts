@@ -138,6 +138,7 @@ async function runTurn(chat: Chat, incoming: Incoming, deps: Deps): Promise<void
         now,
         briefing: resume ? [] : deps.transcripts.recent(key),
         notices,
+        sender: senderOf(deps.config, chat),
     })
     const userText = incoming.text || tag.trim()
     deps.transcripts.append(key, 'user', userText)
@@ -237,6 +238,11 @@ export interface PromptContext {
     briefing: Line[]
     /** Remembered notices since the owner last talked; empty when none. */
     notices?: Notice[]
+    /**
+     * Who wrote this, for a group message: many people call the agent in one
+     * group, and without this every caller reads like the owner.
+     */
+    sender?: string
 }
 
 /**
@@ -247,7 +253,19 @@ export interface PromptContext {
 export function buildPrompt(incoming: Incoming, ctx: PromptContext): string {
     const head = [ctx.briefing.length ? briefingOf(ctx.briefing) : '', noticeBlock(ctx.notices ?? [])]
         .filter(Boolean).map(b => `${b}\n\n`).join('')
-    return `${head}[${stamp(ctx.now)}] ${messageOf(incoming)}`
+    const from = ctx.sender ? `[Pengirim: ${ctx.sender}] ` : ''
+    return `${head}[${stamp(ctx.now)}] ${from}${messageOf(incoming)}`
+}
+
+/**
+ * Sender line for a routed group: the number, and whether it is on the
+ * group's elevated list. Null outside groups (a DM is always the owner).
+ */
+export function senderOf(config: Config, chat: { jid: string; number: string }): string | undefined {
+    if (!isGroupJid(chat.jid)) return undefined
+    const route = routeForChat(config, chat.jid)
+    const elevated = !!route && route.elevated.includes(chat.number)
+    return `${chat.number}${elevated ? ' (nomor ber-akses penuh)' : ' (anggota grup)'}`
 }
 
 function messageOf(incoming: Incoming): string {

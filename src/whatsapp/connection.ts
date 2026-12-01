@@ -14,6 +14,7 @@ import {
     default as makeWASocket,
     useMultiFileAuthState,
     fetchLatestBaileysVersion,
+    fetchLatestWaWebVersion,
     DisconnectReason,
     downloadMediaMessage,
     type WAMessage,
@@ -87,7 +88,10 @@ export function createGateway({ config, log, notify, onMessage }: GatewayOptions
         fs.mkdirSync(dir, { recursive: true })
 
         const { state: authState, saveCreds } = await useMultiFileAuthState(dir)
-        const { version } = await fetchLatestBaileysVersion()
+        // Versi dari web.whatsapp.com dulu: daftar versi Baileys bisa basi dan
+        // WhatsApp menolak versi lama dengan 405 (1 Des 2026).
+        const web = await fetchLatestWaWebVersion().catch(() => null)
+        const { version } = web?.isLatest ? web : await fetchLatestBaileysVersion()
 
         const sock = makeWASocket({ version, auth: authState, logger, syncFullHistory: false })
         states[account] = { connected: false, qr: null, number: null, since: null }

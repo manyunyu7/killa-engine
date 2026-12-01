@@ -103,6 +103,13 @@ describe('mediaOf', () => {
         expect(mediaOf({ message: { imageMessage: { mimetype: 'image/png' } } } as WAMessage)?.kind).toBe('image')
     })
 
+    it('saves a video (also a forwarded one) as a file named after its type', () => {
+        const got = mediaOf({ message: { videoMessage: { mimetype: 'video/mp4', caption: 'bug' } } } as WAMessage)
+        expect(got?.kind).toBe('document')
+        expect(got?.name).toBe('video.mp4')
+        expect(mediaOf({ message: { videoMessage: {} } } as WAMessage)?.name).toBe('video.mp4')
+    })
+
     it('finds a bare document and keeps its name', () => {
         const got = mediaOf({ message: { documentMessage: { fileName: 'makalah.docx' } } } as WAMessage)
         expect(got?.kind).toBe('document')

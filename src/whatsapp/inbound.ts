@@ -45,6 +45,12 @@ export function mediaOf(msg: WAMessage): Media | null {
     if (m.imageMessage) {
         return { kind: 'image', msg, name: '', mimetype: m.imageMessage.mimetype }
     }
+    // Video (juga yang diteruskan) disimpan sebagai berkas biasa: agen tak
+    // bisa menontonnya, tapi alat di workspace bisa memotongnya jadi frame.
+    if (m.videoMessage) {
+        const ext = (m.videoMessage.mimetype ?? '').split(';')[0]!.split('/')[1] || 'mp4'
+        return { kind: 'document', msg, name: `video.${ext}`, mimetype: m.videoMessage.mimetype }
+    }
     const wrapped = m.documentWithCaptionMessage?.message
     const doc = m.documentMessage ?? wrapped?.documentMessage
     if (!doc) return null
